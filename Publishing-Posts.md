@@ -2,6 +2,22 @@
 
 이 문서에서 해결하는 것: `blog-posts`에서 작성한 글을 `production`에 게시하는 방법을 설명합니다.
 
+## 빠른 게시 절차
+
+이미 `blog-posts`에 글을 push했다면, `blog` 저장소에서 아래 명령만 실행하면 됩니다.
+
+```bash
+cd /Users/koo/Desktop/dev/blog
+
+git -C content-source/posts pull --ff-only origin main
+git status
+git add content-source/posts
+git commit -m "Update posts"
+git push origin main
+```
+
+이 흐름은 `blog-posts`의 최신 글 커밋을 `content-source/posts` submodule에 가져온 뒤, `blog` 저장소가 바라보는 submodule pointer를 갱신해 배포를 트리거합니다.
+
 ## 핵심 개념
 
 `blog-posts`는 글을 쓰는 공간입니다.\
@@ -32,12 +48,24 @@ git push origin main
 cd ../..
 ```
 
+로컬 `content-source/posts`가 아직 원격 최신 커밋을 가져오지 않았다면 먼저 업데이트합니다.
+
+```bash
+git -C content-source/posts pull --ff-only origin main
+```
+
 이제 `blog` 저장소 입장에서는 `content-source/posts` submodule pointer가 변경된 상태입니다.
 
 확인합니다.
 
 ```bash
 git status
+```
+
+정상이라면 아래처럼 submodule 경로가 변경된 것으로 보입니다.
+
+```txt
+ M content-source/posts
 ```
 
 ## 3. submodule pointer 커밋
@@ -66,6 +94,20 @@ Actions → Deploy to Vercel
 ```
 
 성공하면 Vercel production에 반영됩니다.
+
+## 실제 반영 예시
+
+`blog-posts`에 새 글 `building-my-blog-with-nextjs-mdx.mdx`를 push한 뒤, `blog` 저장소에서 다음 작업을 진행했습니다.
+
+1. `content-source/posts`를 `origin/main` 최신 커밋으로 fast-forward했습니다.
+2. `blog` 저장소에서 `content-source/posts` submodule pointer 변경을 커밋했습니다.
+3. `blog` 저장소의 `main`에 push해 GitHub Actions 배포를 트리거했습니다.
+
+이때 만들어진 `blog` 저장소 커밋 메시지는 아래처럼 단순하게 작성하면 됩니다.
+
+```txt
+Update posts
+```
 
 ## 주의
 
