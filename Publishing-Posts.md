@@ -25,6 +25,131 @@ blog-posts
 
 그래서 `blog/content-source/posts`에서 글을 작성하고 커밋하면, 실제로는 `blog-posts` 저장소에 커밋하는 것입니다.
 
+## 헷갈리기 쉬운 개념
+
+### blog-posts에 push하면 blog repo가 자동으로 알까?
+
+자동으로 알지 못합니다.
+
+`blog-posts` 저장소에 새 커밋이 생겨도 `blog` 저장소는 그 커밋을 자동으로 따라가지 않습니다.
+
+예를 들어 `blog-posts`가 아래처럼 바뀌었다고 가정합니다.
+
+```txt
+blog-posts
+A 버전 -> B 버전 -> C 버전
+```
+
+그런데 `blog` 저장소가 아직 `B 버전`을 가리키고 있다면, production 블로그는 계속 `B 버전`의 글 목록을 사용합니다.
+
+```txt
+blog
+content-source/posts -> B 버전
+```
+
+`blog` 저장소가 `C 버전`을 사용하려면 아래 작업을 해야 합니다.
+
+```bash
+cd /Users/koo/Desktop/dev/blog
+git -C content-source/posts pull --ff-only origin main
+git add content-source/posts
+git commit -m "Update posts"
+git push origin main
+```
+
+이 커밋이 올라가야 `blog` 저장소가 새 `blog-posts` 버전을 사용합니다.
+
+### blog/content-source/posts에서 커밋하면 blog repo는 어떻게 알까?
+
+`blog/content-source/posts`는 `blog` 저장소 안에 있는 것처럼 보이지만, 그 안에서는 별도의 Git 저장소처럼 동작합니다.
+
+이 위치에서 커밋하면:
+
+```bash
+cd /Users/koo/Desktop/dev/blog/content-source/posts
+git add .
+git commit -m "Add new post"
+git push origin main
+```
+
+이 커밋은 `blog`가 아니라 `blog-posts` 저장소에 올라갑니다.
+
+그 다음 부모인 `blog` 저장소로 돌아와서 확인하면:
+
+```bash
+cd ../..
+git status
+```
+
+아래처럼 보일 수 있습니다.
+
+```txt
+modified: content-source/posts
+```
+
+이 의미는 글 파일이 `blog` 저장소에 직접 들어왔다는 뜻이 아닙니다.
+
+정확히는 `blog` 저장소가 기억하던 `blog-posts` 버전이 바뀌었다는 뜻입니다.
+
+그래서 부모 `blog` 저장소에서도 한 번 더 커밋해야 합니다.
+
+```bash
+git add content-source/posts
+git commit -m "Update posts"
+git push origin main
+```
+
+### content-source/posts는 blog-posts 자체일까?
+
+완전히 같은 말은 아닙니다.
+
+`blog-posts`는 글의 전체 이력이 있는 원본 저장소입니다.
+
+`blog/content-source/posts`는 `blog-posts`의 특정 버전을 `blog` 폴더 안에 펼쳐놓은 작업 공간입니다.
+
+```txt
+blog-posts
+  글 저장소 원본
+
+blog/content-source/posts
+  blog가 현재 선택한 blog-posts 버전이 펼쳐진 위치
+```
+
+그래서 `blog/content-source/posts` 안에서는 `blog-posts`에 커밋하고 push할 수 있습니다. 하지만 부모 `blog` 저장소에는 `content-source/posts`가 어떤 버전을 가리키는지도 따로 기록해야 합니다.
+
+### submodule pointer는 최근 글 하나를 가리킬까?
+
+아닙니다.
+
+submodule pointer는 최근 글 하나가 아니라 `blog-posts` 저장소의 특정 버전 전체를 가리킵니다.
+
+예를 들어 `blog-posts`에 이런 버전들이 있다고 가정합니다.
+
+```txt
+A 버전: 첫 번째 글 추가
+B 버전: 두 번째 글 추가
+C 버전: 첫 번째 글 수정
+D 버전: 세 번째 글 추가
+```
+
+각 버전은 그 시점의 전체 글 폴더 상태입니다.
+
+```txt
+D 버전의 글 폴더 상태:
+- 첫 번째 글 수정본
+- 두 번째 글
+- 세 번째 글
+```
+
+`blog` 저장소의 `content-source/posts` pointer가 `D 버전`을 가리키면, production 블로그는 `D 버전` 시점의 전체 글 목록을 사용합니다.
+
+한 문장으로 정리하면:
+
+```txt
+submodule pointer는 blog-posts의 특정 글 하나가 아니라,
+blog-posts 전체 폴더의 특정 버전을 가리킨다.
+```
+
 ## 꼭 기억할 규칙
 
 `blog-posts`에 글을 push하는 것만으로는 production에 공개되지 않습니다.
@@ -175,7 +300,7 @@ npm run build
 
 - frontmatter의 `title`, `description`, `publishedAt`, `category`, `tags`가 줄 단위 YAML 형식인지
 - `draft: true`로 남아 있지 않은지
-- 코드블록 안에 또 다른 코드블록을 보여줄 때 바깥 fence를 백틱 4개로 썼는지
+- 코드블록 안에 또 다른 코드블록을 넣어 백틱이 화면에 어색하게 노출되지 않는지
 
 ## 주의
 
